@@ -583,7 +583,8 @@ class GridLayout(Layout):
 
         for i, x, y, w, h in self._iterate_layout(len(children)):
             c = children[i]
-            c.pos = x, y
+            if c.x != x or c.y != y:
+                c.pos = x, y
             shw, shh = c.size_hint
             shw_min, shh_min = c.size_hint_min
             shw_max, shh_max = c.size_hint_max
@@ -607,12 +608,13 @@ class GridLayout(Layout):
                     h = min(h, shh_max)
 
             if shw is None:
-                if shh is not None:
+                if shh is not None and c.height != h:
                     c.height = h
             else:
                 if shh is None:
-                    c.width = w
-                else:
+                    if c.width != w:
+                        c.width = w
+                elif c.width != w or c.height != h:
                     c.size = (w, h)
 
     def _create_idx_iter(self, n_cols, n_rows):

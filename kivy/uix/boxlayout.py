@@ -311,15 +311,17 @@ class BoxLayout(Layout):
                 [(c.size, c.size_hint, c.pos_hint, c.size_hint_min,
                   c.size_hint_max) for c in children]):
             c = children[i]
-            c.pos = x, y
+            if c.x != x or c.y != y:
+                c.pos = x, y
             shw, shh = c.size_hint
             if shw is None:
-                if shh is not None:
+                if shh is not None and c.height != h:
                     c.height = h
             else:
                 if shh is None:
-                    c.width = w
-                else:
+                    if c.width != w:
+                        c.width = w
+                elif c.width != w or c.height != h:
                     c.size = (w, h)
 
     def add_widget(self, widget, *args, **kwargs):
