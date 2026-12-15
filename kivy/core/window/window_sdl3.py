@@ -383,8 +383,7 @@ class WindowSDL(WindowBase):
     def _update_density(self):
         old_density = self._density
         self._density = self._win.get_window_pixel_density()
-        if self.initialized and self._density != old_density:
-            self._schedule_resize()
+        return self.initialized and self._density != old_density
 
     def _update_dpi(self):
         if self._is_desktop:
@@ -523,6 +522,7 @@ class WindowSDL(WindowBase):
         if paused:
             self._sync_size_after_pause()
 
+        resized = False
         while True:
             event = self._win.poll()
             if event is False:
@@ -617,21 +617,21 @@ class WindowSDL(WindowBase):
                 self._dispatch_drop_event(action, args)
             # video resize
             elif action == 'windowresized':
-                self._size = self._win.window_size
-                self.trigger_create_window.cancel()
-                self._schedule_resize()
+                resized = True
             elif action == 'windowdisplaychanged':
                 Logger.info(f"WindowSDL: Window is now on display {args[0]}")
 
                 # The display has changed, so the density and dpi
                 # may have changed too.
                 # Maybe in SDL3 this is not needed anymore?
-                self._update_density()
+                if self._update_density():
+                    resized = True
                 self._update_dpi()
 
             elif action == 'windowpixelsizechanged':
-                Logger.info("WindowSDL: Window pixel size changed")
-                self._update_density()
+                Logger.debug("WindowSDL: Window pixel size changed")
+                if self._update_density():
+                    resized = True
 
             elif action == 'windowdisplayscalechanged':
                 Logger.info("WindowSDL: Window display scale changed")
@@ -758,6 +758,11 @@ class WindowSDL(WindowBase):
             else:
                 Logger.trace('WindowSDL: Unhandled event %s' % str(event))
 
+        if resized:
+            self._size = self._win.window_size
+            self.trigger_create_window.cancel()
+            self.dispatch('on_pre_resize', *self.size)
+
     def _dispatch_drop_event(self, action, args):
         x, y = (0, 0) if self._drop_pos is None else self._drop_pos
         if action == 'dropfile':
@@ -808,7 +813,6 @@ class WindowSDL(WindowBase):
 
     def _do_resize(self, dt):
         Logger.debug('Window: Resize window to %s' % str(self.size))
-        self._win.resize_window(*self._size)
         self.dispatch('on_pre_resize', *self.size)
 
     def do_pause(self):
