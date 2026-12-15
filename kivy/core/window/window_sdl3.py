@@ -277,7 +277,13 @@ class WindowSDL(WindowBase):
                     app.dispatch('on_resume')
 
         elif action == 'windowresized':
+            if platform not in ('win', 'macosx'):
+                # On Linux/Wayland/X11, let mainloop() drain and coalesce
+                # queued resize events instead of running EventLoop.idle()
+                # (and Clock.usleep) synchronously inside SDL_PollEvent.
+                return 1
             self._size = largs
+            self.trigger_create_window.cancel()
             self._win.resize_window(*self._size)
             # Force kivy to render the frame now, so that the canvas is drawn.
             # SDL can send resize events while the window is still being
@@ -612,6 +618,7 @@ class WindowSDL(WindowBase):
             # video resize
             elif action == 'windowresized':
                 self._size = self._win.window_size
+                self.trigger_create_window.cancel()
                 self._schedule_resize()
             elif action == 'windowdisplaychanged':
                 Logger.info(f"WindowSDL: Window is now on display {args[0]}")
@@ -776,10 +783,9 @@ class WindowSDL(WindowBase):
             return True
 
     def _schedule_resize(self):
-        # don't use trigger here, we want to delay the resize event
         ev = self._do_resize_ev
         if ev is None:
-            ev = Clock.schedule_once(self._do_resize, .1)
+            ev = Clock.schedule_once(self._do_resize, 0)
             self._do_resize_ev = ev
         else:
             ev()

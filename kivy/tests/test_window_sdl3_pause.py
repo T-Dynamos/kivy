@@ -65,7 +65,7 @@ def test_resize_discarded_while_paused_is_applied_on_resume(sdl_window):
 
     assert window._size == LANDSCAPE
     update_density.assert_called_once_with()
-    schedule_resize.assert_called_once_with(window._do_resize, .1)
+    schedule_resize.assert_called_once_with(window._do_resize, 0)
 
 
 @requires_graphics
